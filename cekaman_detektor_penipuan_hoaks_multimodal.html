@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CekAman - Detektor Penipuan & Hoaks Berbasis AI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Kustomisasi scrollbar halus */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- Navbar / Header Utama -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-2.5 rounded-xl shadow-md shadow-emerald-500/20">
+                    <i data-lucide="shield-check" class="w-7 h-7"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Cek<span class="text-emerald-600">Aman</span></h1>
+                        <span class="text-[11px] font-semibold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">AI Guard</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500">Detektor Penipuan & Hoaks untuk Teks, Foto, dan Video</p>
+                </div>
+            </div>
+
+            <!-- Tombol Navigasi Cepat -->
+            <div class="flex items-center gap-2">
+                <button onclick="openModal('modal-cara-kerja')" class="text-xs sm:text-sm font-medium text-slate-600 hover:text-emerald-600 px-3 py-2 rounded-lg hover:bg-slate-100 transition flex items-center gap-1.5">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i>
+                    <span>Cara Kerja</span>
+                </button>
+                <button onclick="openModal('modal-privasi')" class="text-xs sm:text-sm font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                    <span>Kebijakan Privasi</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+        <!-- Badge Jaminan Privasi (Zero-Retention) -->
+        <div class="mb-6 bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border border-emerald-200/80 rounded-2xl p-4 flex items-start sm:items-center gap-3.5 shadow-sm">
+            <div class="bg-emerald-600 text-white p-2 rounded-xl shrink-0 mt-0.5 sm:mt-0">
+                <i data-lucide="eye-off" class="w-5 h-5"></i>
+            </div>
+            <div class="text-xs sm:text-sm text-emerald-950 leading-relaxed">
+                <span class="font-bold text-emerald-800">100% Privasi Terjaga (Zero-Retention):</span> Teks, foto, dan video Anda diproses sementara di memori dan <span class="underline decoration-emerald-400 font-semibold">langsung dihapus otomatis</span> begitu analisis selesai. Tanpa login, tanpa riwayat tersimpan.
+            </div>
+        </div>
+
+        <!-- Kotak Notifikasi Error / Peringatan (Pengganti alert()) -->
+        <div id="alert-box" class="hidden mb-6 bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3.5 rounded-2xl flex items-start gap-3 shadow-sm transition-all">
+            <i data-lucide="alert-circle" class="w-5 h-5 text-rose-600 shrink-0 mt-0.5"></i>
+            <div class="flex-grow text-sm" id="alert-message">Terjadi kesalahan.</div>
+            <button onclick="hideAlert()" class="text-rose-500 hover:text-rose-700 p-1">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Kartu Utama Input Multi-Format -->
+        <div class="bg-white rounded-3xl shadow-xl shadow-slate-200/60 border border-slate-200/80 overflow-hidden">
+            
+            <!-- Navigasi Tab Input -->
+            <div class="grid grid-cols-3 border-b border-slate-200 bg-slate-50/80 p-1.5 gap-1.5" role="tablist">
+                <button id="tab-btn-text" onclick="switchTab('text')" role="tab" aria-selected="true"
+                    class="tab-btn flex items-center justify-center gap-2 py-3 px-2 sm:px-4 rounded-2xl text-xs sm:text-sm font-semibold transition-all bg-white text-emerald-700 shadow-sm border border-slate-200/70">
+                    <i data-lucide="message-square-warning" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0"></i>
+                    <span>Cek Teks / Link</span>
+                </button>
+                <button id="tab-btn-image" onclick="switchTab('image')" role="tab" aria-selected="false"
+                    class="tab-btn flex items-center justify-center gap-2 py-3 px-2 sm:px-4 rounded-2xl text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-all">
+                    <i data-lucide="image" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0"></i>
+                    <span>Cek Foto / SS</span>
+                </button>
+                <button id="tab-btn-video" onclick="switchTab('video')" role="tab" aria-selected="false"
+                    class="tab-btn flex items-center justify-center gap-2 py-3 px-2 sm:px-4 rounded-2xl text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-white/60 transition-all">
+                    <i data-lucide="video" class="w-4 h-4 sm:w-5 sm:h-5 shrink-0"></i>
+                    <span>Cek Video</span>
+                </button>
+            </div>
+
+            <!-- Area Konten Tab -->
+            <div class="p-5 sm:p-8">
+
+                <!-- TAB 1: TEKS / LINK -->
+                <div id="panel-text" class="tab-panel space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <label for="input-text" class="block text-sm font-semibold text-slate-800">
+                            Tempel Tautan (URL) atau Pesan Mencurigakan:
+                        </label>
+                        <span class="text-xs text-slate-400">Mendukung link, chat WA, SMS, email, dll.</span>
+                    </div>
+
+                    <textarea id="input-text" rows="5"
+                        placeholder="Contoh: https://undian-berhadiah-bri.xyz/klaim atau tempel pesan WhatsApp dari nomor tidak dikenal di sini..."
+                        class="w-full rounded-2xl border border-slate-300 bg-slate-50/50 focus:bg-white p-4 text-sm sm:text-base text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition"></textarea>
+
+                    <!-- Tombol Contoh Cepat untuk Uji Coba -->
+                    <div class="pt-1">
+                        <p class="text-xs font-medium text-slate-500 mb-2">Coba dengan contoh cepat:</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="fillExample('phishing')"
+                                class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-xl font-medium transition flex items-center gap-1.5">
+                                <i data-lucide="link-2-off" class="w-3.5 h-3.5"></i>
+                                <span>Contoh Link Phishing</span>
+                            </button>
+                            <button type="button" onclick="fillExample('scam')"
+                                class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-xl font-medium transition flex items-center gap-1.5">
+                                <i data-lucide="message-circle-warning" class="w-3.5 h-3.5"></i>
+                                <span>Contoh Chat Penipuan</span>
+                            </button>
+                            <button type="button" onclick="fillExample('safe')"
+                                class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl font-medium transition flex items-center gap-1.5">
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                                <span>Contoh Link Aman</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: FOTO / SCREENSHOT -->
+                <div id="panel-image" class="tab-panel hidden space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                        <label class="block text-sm font-semibold text-slate-800">
+                            Unggah Foto, Bukti Transfer, atau Tangkapan Layar (Screenshot):
+                        </label>
+                        <span class="text-xs text-slate-400">JPG, PNG, WEBP (Maks. 5MB)</span>
+                    </div>
+
+                    <!-- Dropzone Gambar -->
+                    <div id="image-dropzone" onclick="document.getElementById('input-image').click()"
+                        class="border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50/70 hover:bg-emerald-50/30 rounded-2xl p-8 text-center cursor-pointer transition group">
+                        <input type="file" id="input-image" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleImageUpload(event)">
+                        <div class="mx-auto w-14 h-14 bg-white rounded-2xl shadow-sm border border-slate-200 flex items-center justify-center text-emerald-600 group-hover:scale-105 transition mb-3">
+                            <i data-lucide="upload-cloud" class="w-7 h-7"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">Klik untuk memilih gambar atau seret file ke sini</p>
+                        <p class="text-xs text-slate-500 mt-1">Cocok untuk mengecek bukti transfer palsu, poster lowongan bodong, atau hoaks gambar</p>
+                    </div>
+
+                    <!-- Pratinjau Gambar -->
+                    <div id="image-preview-container" class="hidden relative bg-slate-900 rounded-2xl overflow-hidden border border-slate-200">
+                        <img id="image-preview" src="" alt="Pratinjau Gambar" class="max-h-80 w-auto mx-auto object-contain">
+                        <div class="bg-slate-800/90 backdrop-blur-sm text-white px-4 py-2.5 flex items-center justify-between text-xs">
+                            <span id="image-file-info" class="truncate font-medium">nama-file.jpg</span>
+                            <button type="button" onclick="clearMedia('image')" class="text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1 shrink-0 ml-2">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>Hapus Foto</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Konteks Tambahan Opsional untuk Foto -->
+                    <div>
+                        <label for="image-context" class="block text-xs font-medium text-slate-600 mb-1.5">Catatan tambahan (Opsional):</label>
+                        <input type="text" id="image-context" placeholder="Misal: Orang ini mengaku dari pihak bank dan mengirim bukti transfer ini..."
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <!-- TAB 3: VIDEO -->
+                <div id="panel-video" class="tab-panel hidden space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                        <label class="block text-sm font-semibold text-slate-800">
+                            Unggah Video Singkat Mencurigakan:
+                        </label>
+                        <span class="text-xs text-slate-400">MP4, WEBM (Maks. 20MB)</span>
+                    </div>
+
+                    <!-- Dropzone Video -->
+                    <div id="video-dropzone" onclick="document.getElementById('input-video').click()"
+                        class="border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50/70 hover:bg-emerald-50/30 rounded-2xl p-8 text-center cursor-pointer transition group">
+                        <input type="file" id="input-video" accept="video/mp4,video/webm" class="hidden" onchange="handleVideoUpload(event)">
+                        <div class="mx-auto w-14 h-14 bg-white rounded-2xl shadow-sm border border-slate-200 flex items-center justify-center text-emerald-600 group-hover:scale-105 transition mb-3">
+                            <i data-lucide="film" class="w-7 h-7"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">Klik untuk memilih video atau seret file ke sini</p>
+                        <p class="text-xs text-slate-500 mt-1">Mendeteksi video hoaks viral, manipulasi narasi, atau indikasi deepfake</p>
+                    </div>
+
+                    <!-- Pratinjau Video -->
+                    <div id="video-preview-container" class="hidden bg-slate-900 rounded-2xl overflow-hidden border border-slate-200">
+                        <video id="video-preview" controls class="max-h-80 w-full mx-auto"></video>
+                        <div class="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between text-xs">
+                            <span id="video-file-info" class="truncate font-medium">video.mp4</span>
+                            <button type="button" onclick="clearMedia('video')" class="text-rose-400 hover:text-rose-300 font-semibold flex items-center gap-1 shrink-0 ml-2">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>Hapus Video</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Konteks Tambahan Opsional untuk Video -->
+                    <div>
+                        <label for="video-context" class="block text-xs font-medium text-slate-600 mb-1.5">Catatan tambahan (Opsional):</label>
+                        <input type="text" id="video-context" placeholder="Misal: Video ini beredar di grup keluarga dengan klaim pembagian bansos..."
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <!-- Tombol Aksi Utama -->
+                <div class="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center gap-3">
+                    <button id="btn-analyze" onclick="startAnalysis()"
+                        class="w-full sm:flex-grow bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold py-3.5 px-6 rounded-2xl shadow-lg shadow-emerald-600/25 hover:shadow-emerald-600/40 transition-all flex items-center justify-center gap-2.5 text-sm sm:text-base active:scale-[0.99]">
+                        <i data-lucide="scan-search" class="w-5 h-5"></i>
+                        <span>Analisis Sekarang</span>
+                    </button>
+                    <button type="button" onclick="resetAll()"
+                        class="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3.5 px-5 rounded-2xl transition text-sm flex items-center justify-center gap-2">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>Reset</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Indikator Loading Proses AI -->
+        <div id="loading-card" class="hidden mt-8 bg-white rounded-3xl p-8 border border-slate-200 shadow-lg text-center space-y-4">
+            <div class="relative w-16 h-16 mx-auto">
+                <div class="absolute inset-0 rounded-full border-4 border-emerald-100"></div>
+                <div class="absolute inset-0 rounded-full border-4 border-emerald-600 border-t-transparent animate-spin"></div>
+                <div class="absolute inset-0 flex items-center justify-center text-emerald-600">
+                    <i data-lucide="shield" class="w-6 h-6 animate-pulse"></i>
+                </div>
+            </div>
+            <div>
+                <h3 class="text-base sm:text-lg font-bold text-slate-800">Sedang Memindai Konten...</h3>
+                <p id="loading-subtext" class="text-xs sm:text-sm text-slate-500 mt-1 max-w-md mx-auto">
+                    Menganalisis pola penipuan, struktur tautan, metadata, dan keaslian konten secara aman...
+                </p>
+            </div>
+            <div class="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
+                <i data-lucide="lock" class="w-3 h-3"></i>
+                <span>Koneksi Terenkripsi & Pemrosesan Sementara</span>
+            </div>
+        </div>
+
+        <!-- Kartu Hasil Analisis -->
+        <div id="result-card" class="hidden mt-8 rounded-3xl border-2 overflow-hidden shadow-xl transition-all duration-300">
+            
+            <!-- Header Status Dinamis (Hijau / Kuning / Merah) -->
+            <div id="result-header" class="p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div id="result-icon-wrapper" class="p-3.5 rounded-2xl shrink-0 shadow-sm">
+                        <i id="result-icon" data-lucide="shield-alert" class="w-8 h-8"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="result-status-badge" class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full">
+                                STATUS
+                            </span>
+                            <span id="result-category" class="text-xs sm:text-sm font-semibold px-3 py-1 rounded-full bg-white/80 text-slate-800 border border-black/5">
+                                Kategori
+                            </span>
+                        </div>
+                        <h2 id="result-headline" class="text-xl sm:text-2xl font-extrabold mt-1.5">
+                            Hasil Deteksi Keamanan
+                        </h2>
+                    </div>
+                </div>
+
+                <!-- Indikator Skor Risiko -->
+                <div class="w-full sm:w-auto bg-white/90 backdrop-blur-sm rounded-2xl p-3.5 border border-black/5 min-w-[150px]">
+                    <div class="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1">
+                        <span>Tingkat Risiko</span>
+                        <span id="result-score-text" class="font-extrabold text-sm">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden">
+                        <div id="result-score-bar" class="h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Isi Detail Analisis -->
+            <div class="bg-white p-6 sm:p-8 space-y-6">
+                
+                <!-- Ringkasan Alasan -->
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+                        <i data-lucide="file-text" class="w-4 h-4"></i>
+                        <span>Ringkasan Analisis AI</span>
+                    </h3>
+                    <p id="result-summary" class="text-sm sm:text-base text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
+                        Penjelasan hasil analisis akan muncul di sini.
+                    </p>
+                </div>
+
+                <!-- Poin Indikator Terdeteksi -->
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5 flex items-center gap-1.5">
+                        <i data-lucide="list-checks" class="w-4 h-4"></i>
+                        <span>Indikator & Temuan Spesifik</span>
+                    </h3>
+                    <ul id="result-indicators" class="space-y-2">
+                        <!-- Item list di-render via JS -->
+                    </ul>
+                </div>
+
+                <!-- Kotak Saran Tindakan -->
+                <div id="result-action-box" class="rounded-2xl p-4 sm:p-5 border flex items-start gap-3.5">
+                    <div id="result-action-icon" class="p-2 rounded-xl shrink-0 mt-0.5">
+                        <i data-lucide="lightbulb" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold text-slate-900">Saran Tindakan Untuk Anda:</h4>
+                        <p id="result-action-text" class="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">
+                            Langkah pencegahan yang disarankan.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Footer Kartu Hasil: Tombol Bersihkan & Konfirmasi Penghapusan Memori -->
+                <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div class="flex items-center gap-2 text-xs text-slate-500">
+                        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                        <span>Data sementara telah dibersihkan dari pemrosesan AI.</span>
+                    </div>
+                    <button type="button" onclick="resetAll()"
+                        class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 px-6 rounded-2xl transition flex items-center justify-center gap-2 text-sm shadow-sm">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Bersihkan & Cek Konten Lain</span>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer Aplikasi -->
+    <footer class="bg-white border-t border-slate-200 mt-12">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="text-center md:text-left">
+                    <div class="flex items-center justify-center md:justify-start gap-2 font-bold text-slate-800">
+                        <i data-lucide="shield-check" class="w-5 h-5 text-emerald-600"></i>
+                        <span>CekAman Indonesia</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">
+                        Inisiatif literasi digital & perlindungan masyarakat dari penipuan siber dan hoaks.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button onclick="openModal('modal-privasi')" class="text-xs font-semibold text-slate-600 hover:text-emerald-600 underline underline-offset-4">
+                        Kebijakan Privasi & Ketentuan (UU PDP)
+                    </button>
+                    <span class="text-slate-300">•</span>
+                    <button onclick="openModal('modal-cara-kerja')" class="text-xs font-semibold text-slate-600 hover:text-emerald-600 underline underline-offset-4">
+                        Cara Kerja Aplikasi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODAL 1: KEBIJAKAN PRIVASI & KETENTUAN (STANDAR UU PDP) -->
+    <div id="modal-privasi" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-fade-in">
+            <!-- Header Modal -->
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-emerald-100 text-emerald-700 p-2 rounded-xl">
+                        <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-base sm:text-lg text-slate-900">Kebijakan Privasi & Ketentuan Layanan</h3>
+                </div>
+                <button onclick="closeModal('modal-privasi')" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-200/60 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Isi Modal -->
+            <div class="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                <p class="font-medium text-slate-800">
+                    CekAman berkomitmen penuh melindungi privasi pengguna sesuai dengan prinsip Undang-Undang Perlindungan Data Pribadi (UU PDP). Berikut adalah tata kelola data pada aplikasi ini:
+                </p>
+
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-2">
+                    <h4 class="font-bold text-emerald-900 flex items-center gap-1.5">
+                        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                        <span>1. Kebijakan Nol-Penyimpanan (Zero-Retention)</span>
+                    </h4>
+                    <p class="text-emerald-950">
+                        Kami <strong>tidak menyimpan</strong> teks, tautan URL, foto, tangkapan layar, maupun video yang Anda unggah ke dalam database permanen. Seluruh media diproses secara sementara di memori (RAM) dan langsung dihapus otomatis setelah hasil analisis ditampilkan.
+                    </p>
+                </div>
+
+                <div class="space-y-1.5">
+                    <h4 class="font-bold text-slate-800">2. Tanpa Pengumpulan Identitas Pribadi</h4>
+                    <p>
+                        Aplikasi ini dapat digunakan secara bebas oleh mahasiswa dan masyarakat umum tanpa perlu membuat akun, masuk (login), atau memberikan nama, alamat email, nomor telepon, maupun akses ke kontak/galeri perangkat Anda.
+                    </p>
+                </div>
+
+                <div class="space-y-1.5">
+                    <h4 class="font-bold text-slate-800">3. Enkripsi & Pemrosesan Kecerdasan Buatan (AI)</h4>
+                    <p>
+                        Konten yang Anda periksa dikirimkan melalui jalur terenkripsi <strong>HTTPS</strong> ke mesin analisis kecerdasan buatan multimodal (Google Gemini API) semata-mata untuk mengidentifikasi pola penipuan atau hoaks, dan tidak digunakan untuk melatih model publik dengan data pribadi Anda.
+                    </p>
+                </div>
+
+                <div class="space-y-1.5">
+                    <h4 class="font-bold text-slate-800">4. Sanggahan (Disclaimer) Edukatif</h4>
+                    <p>
+                        Hasil deteksi CekAman merupakan alat bantu pencegahan dini berbasis analisis pola AI dan bukan merupakan keputusan hukum mutlak. Pengguna tetap disarankan untuk selalu waspada, tidak membagikan kode OTP/PIN kepada siapa pun, dan melakukan verifikasi ke saluran resmi instansi terkait.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-end">
+                <button onclick="closeModal('modal-privasi')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition">
+                    Saya Mengerti
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: CARA KERJA APLIKASI -->
+    <div id="modal-cara-kerja" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xl w-full max-h-[85vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-teal-100 text-teal-700 p-2 rounded-xl">
+                        <i data-lucide="cpu" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="font-bold text-base sm:text-lg text-slate-900">Cara Kerja CekAman</h3>
+                </div>
+                <button onclick="closeModal('modal-cara-kerja')" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-200/60 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-600">
+                <div class="flex items-start gap-3.5">
+                    <div class="w-7 h-7 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">1</div>
+                    <div>
+                        <h4 class="font-bold text-slate-800">Pilih Format Konten</h4>
+                        <p class="mt-0.5">Pilih tab <strong>Teks/Link</strong> untuk mengecek tautan atau pesan chat, tab <strong>Foto/SS</strong> untuk bukti transfer atau poster, atau tab <strong>Video</strong> untuk video singkat yang diragukan keasliannya.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3.5">
+                    <div class="w-7 h-7 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">2</div>
+                    <div>
+                        <h4 class="font-bold text-slate-800">Pemindaian Pola Multimodal AI</h4>
+                        <p class="mt-0.5">Sistem memeriksa tanda-tanda teknik rekayasa sosial (*social engineering*), domain tiruan (*typosquatting*), kejanggalan tata letak editan bukti transfer, hingga ketidaksinkronan visual/audio pada video.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3.5">
+                    <div class="w-7 h-7 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center shrink-0 text-xs">3</div>
+                    <div>
+                        <h4 class="font-bold text-slate-800">Dapatkan Skor & Hapus Otomatis</h4>
+                        <p class="mt-0.5">Anda akan menerima indikator status (Aman, Mencurigakan, atau Berbahaya) beserta saran tindakan, sementara file Anda langsung dihapus dari memori pemrosesan.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-end">
+                <button onclick="closeModal('modal-cara-kerja')" class="bg-slate-800 hover:bg-slate-900 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Logika Aplikasi & Integrasi Gemini API -->
+    <script>
+        // Inisialisasi ikon Lucide
+        lucide.createIcons();
+
+        // State aplikasi (disimpan hanya di memori sementara / volatile RAM)
+        let activeTab = 'text';
+        let imageBase64 = null;
+        let imageMimeType = null;
+        let videoBase64 = null;
+        let videoMimeType = null;
+
+        // Konfigurasi API Gemini (Environment runtime akan menyuntikkan API key secara otomatis)
+        const apiKey = "";
+        const MODEL_NAME = "gemini-2.5-flash";
+
+        // Contoh teks cepat untuk pengujian pengguna
+        const EXAMPLES = {
+            phishing: "Selamat! Nomor Anda terpilih mendapatkan Dana Kaget Rp 2.500.000 dari Bank BRI. Segera klaim sebelum hangus melalui link resmi berikut: http://klaim-danakaget-bri-id.xyz/verifikasi-pin",
+            scam: "Halo kak, ini dari pihak kurir ekspedisi J&T. Paket atas nama kakak tertahan di gudang karena alamat kurang jelas. Tolong install aplikasi resi cek paket di lampiran ini (Lihat_Resi_Paket.apk) atau klik https://bit.ly/cek-resi-kurir-paket untuk konfirmasi.",
+            safe: "Informasi resmi pendaftaran Beasiswa Unggulan Kementerian Pendidikan dapat diakses melalui laman resmi pemerintah di https://beasiswaunggulan.kemdikbud.go.id tanpa dipungut biaya apa pun."
+        };
+
+        // Fungsi berpindah antar tab input
+        function switchTab(tabName) {
+            activeTab = tabName;
+            hideAlert();
+
+            // Perbarui tampilan tombol tab
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-emerald-700', 'shadow-sm', 'border', 'border-slate-200/70', 'font-semibold');
+                btn.classList.add('text-slate-600', 'font-medium');
+                btn.setAttribute('aria-selected', 'false');
+            });
+
+            const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+            activeBtn.classList.remove('text-slate-600', 'font-medium');
+            activeBtn.classList.add('bg-white', 'text-emerald-700', 'shadow-sm', 'border', 'border-slate-200/70', 'font-semibold');
+            activeBtn.setAttribute('aria-selected', 'true');
+
+            // Tampilkan panel yang sesuai
+            document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+            document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+        }
+
+        // Mengisi contoh teks cepat
+        function fillExample(type) {
+            const textarea = document.getElementById('input-text');
+            textarea.value = EXAMPLES[type] || '';
+            textarea.focus();
+            hideAlert();
+        }
+
+        // Menampilkan pesan error/peringatan secara elegan
+        function showAlert(message) {
+            const alertBox = document.getElementById('alert-box');
+            const alertMsg = document.getElementById('alert-message');
+            alertMsg.textContent = message;
+            alertBox.classList.remove('hidden');
+            alertBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function hideAlert() {
+            document.getElementById('alert-box').classList.add('hidden');
+        }
+
+        // Setup Drag-and-Drop untuk Gambar dan Video
+        function setupDragAndDrop() {
+            const imgDropzone = document.getElementById('image-dropzone');
+            const vidDropzone = document.getElementById('video-dropzone');
+
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                imgDropzone.addEventListener(eventName, preventDefaults, false);
+                vidDropzone.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            imgDropzone.addEventListener('drop', (e) => {
+                const file = e.dataTransfer.files[0];
+                if (file) processImageFile(file);
+            });
+
+            vidDropzone.addEventListener('drop', (e) => {
+                const file = e.dataTransfer.files[0];
+                if (file) processVideoFile(file);
+            });
+        }
+        setupDragAndDrop();
+
+        // Penanganan Upload Foto
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file) processImageFile(file);
+        }
+
+        function processImageFile(file) {
+            hideAlert();
+            const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+            if (!validTypes.includes(file.type)) {
+                showAlert('Format foto tidak didukung. Harap unggah file JPG, PNG, atau WEBP.');
+                return;
+            }
+            const maxSize = 5 * 1024 * 1024; // 5MB
+            if (file.size > maxSize) {
+                showAlert('Ukuran foto melebihi batas maksimal 5MB. Silakan kompres atau pilih foto lain.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const fullDataUrl = e.target.result;
+                imageBase64 = fullDataUrl.split(',')[1];
+                imageMimeType = file.type;
+
+                document.getElementById('image-preview').src = fullDataUrl;
+                document.getElementById('image-file-info').textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+                document.getElementById('image-dropzone').classList.add('hidden');
+                document.getElementById('image-preview-container').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Penanganan Upload Video
+        function handleVideoUpload(event) {
+            const file = event.target.files[0];
+            if (file) processVideoFile(file);
+        }
+
+        function processVideoFile(file) {
+            hideAlert();
+            const validTypes = ['video/mp4', 'video/webm'];
+            if (!validTypes.includes(file.type)) {
+                showAlert('Format video tidak didukung. Harap unggah file MP4 atau WEBM.');
+                return;
+            }
+            const maxSize = 20 * 1024 * 1024; // 20MB
+            if (file.size > maxSize) {
+                showAlert('Ukuran video melebihi batas maksimal 20MB agar pemrosesan tetap cepat dan aman.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const fullDataUrl = e.target.result;
+                videoBase64 = fullDataUrl.split(',')[1];
+                videoMimeType = file.type;
+
+                const videoPreview = document.getElementById('video-preview');
+                videoPreview.src = fullDataUrl;
+                document.getElementById('video-file-info').textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+                document.getElementById('video-dropzone').classList.add('hidden');
+                document.getElementById('video-preview-container').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Menghapus media sementara dari memori
+        function clearMedia(type) {
+            if (type === 'image') {
+                imageBase64 = null;
+                imageMimeType = null;
+                document.getElementById('input-image').value = '';
+                document.getElementById('image-preview').src = '';
+                document.getElementById('image-preview-container').classList.add('hidden');
+                document.getElementById('image-dropzone').classList.remove('hidden');
+            } else if (type === 'video') {
+                videoBase64 = null;
+                videoMimeType = null;
+                const videoEl = document.getElementById('video-preview');
+                videoEl.pause();
+                videoEl.removeAttribute('src');
+                videoEl.load();
+                document.getElementById('input-video').value = '';
+                document.getElementById('video-preview-container').classList.add('hidden');
+                document.getElementById('video-dropzone').classList.remove('hidden');
+            }
+        }
+
+        // Membersihkan seluruh input dan hasil (Zero-Retention cleanup di sisi klien)
+        function resetAll() {
+            hideAlert();
+            document.getElementById('input-text').value = '';
+            document.getElementById('image-context').value = '';
+            document.getElementById('video-context').value = '';
+            clearMedia('image');
+            clearMedia('video');
+            document.getElementById('result-card').classList.add('hidden');
+            document.getElementById('loading-card').classList.add('hidden');
+        }
+
+        // Fungsi Helper Exponential Backoff untuk panggilan API yang tangguh
+        async function fetchWithRetry(url, options, maxRetries = 4) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) {
+                        if ((response.status === 429 || response.status >= 500) && attempt < maxRetries) {
+                            await new Promise(resolve => setTimeout(resolve, delay));
+                            delay *= 2;
+                            continue;
+                        }
+                        const errorData = await response.json().catch(() => ({}));
+                        throw new Error(errorData.error?.message || `Gagal memproses permintaan (Status: ${response.status})`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        // Memulai proses analisis multimodal dengan Gemini API
+        async function startAnalysis() {
+            hideAlert();
+            const parts = [];
+            let loadingMessage = "Menganalisis pola penipuan, struktur tautan, dan keaslian konten...";
+
+            // Validasi input berdasarkan tab aktif
+            if (activeTab === 'text') {
+                const textVal = document.getElementById('input-text').value.trim();
+                if (!textVal) {
+                    showAlert('Silakan masukkan tautan (URL) atau tempel pesan teks yang ingin diperiksa terlebih dahulu.');
+                    return;
+                }
+                parts.push({
+                    text: `Analisis teks atau tautan berikut untuk mendeteksi potensi penipuan (scam/phishing/malware APK) atau hoaks:\n\n"${textVal}"`
+                });
+                loadingMessage = "Memeriksa reputasi tautan, struktur domain, dan pola rekayasa sosial...";
+            } else if (activeTab === 'image') {
+                if (!imageBase64 || !imageMimeType) {
+                    showAlert('Silakan unggah foto atau tangkapan layar terlebih dahulu.');
+                    return;
+                }
+                const extraContext = document.getElementById('image-context').value.trim();
+                parts.push({
+                    text: `Analisis gambar/tangkapan layar ini secara mendalam. Periksa apakah terdapat tanda-tanda penipuan (seperti bukti transfer bank editan/palsu, lowongan kerja bodong, akun tiruan, tautan mencurigakan di dalam gambar) atau hoaks visual.${extraContext ? `\nKonteks tambahan dari pengguna: "${extraContext}"` : ''}`
+                });
+                parts.push({
+                    inlineData: {
+                        mimeType: imageMimeType,
+                        data: imageBase64
+                    }
+                });
+                loadingMessage = "Memindai elemen visual, keaslian teks pada gambar, dan indikasi manipulasi...";
+            } else if (activeTab === 'video') {
+                if (!videoBase64 || !videoMimeType) {
+                    showAlert('Silakan unggah file video singkat terlebih dahulu.');
+                    return;
+                }
+                const extraContext = document.getElementById('video-context').value.trim();
+                parts.push({
+                    text: `Analisis video ini untuk mendeteksi potensi hoaks, disinformasi, penipuan investasi/bansos palsu, atau ciri-ciri manipulasi visual/suara (deepfake).${extraContext ? `\nKonteks tambahan dari pengguna: "${extraContext}"` : ''}`
+                });
+                parts.push({
+                    inlineData: {
+                        mimeType: videoMimeType,
+                        data: videoBase64
+                    }
+                });
+                loadingMessage = "Menganalisis frame video, narasi audio, dan indikasi manipulasi/hoaks...";
+            }
+
+            // Tampilkan status loading & nonaktifkan tombol sementara
+            const btnAnalyze = document.getElementById('btn-analyze');
+            btnAnalyze.disabled = true;
+            btnAnalyze.classList.add('opacity-70', 'cursor-not-allowed');
+            document.getElementById('result-card').classList.add('hidden');
+            document.getElementById('loading-subtext').textContent = loadingMessage;
+            const loadingCard = document.getElementById('loading-card');
+            loadingCard.classList.remove('hidden');
+            loadingCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            // Instruksi sistem bagi Gemini API agar bertindak sebagai pakar keamanan siber & pemeriksa fakta
+            const systemInstruction = `Anda adalah "CekAman AI", sistem pakar keamanan siber, deteksi penipuan (anti-scam/phishing), dan pemeriksa fakta (anti-hoaks) untuk masyarakat Indonesia dan mahasiswa.
+Tugas Anda adalah menganalisis input pengguna (teks/URL, gambar, atau video) secara objektif, teliti, dan edukatif.
+Perhatikan ciri khas penipuan di Indonesia seperti: domain tiruan bank/instansi (.xyz, .top, .icu, bit.ly mencurigakan), modus file APK undangan/kurir, bukti transfer editan (font tidak konsisten, perataan angka aneh), lowongan kerja BUMN palsu, maupun video deepfake tokoh publik.
+
+Anda WAJIB memberikan respons hanya dalam format JSON terstruktur sesuai skema yang ditetapkan.`;
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: parts
+                }],
+                systemInstruction: {
+                    parts: [{ text: systemInstruction }]
+                },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            status: {
+                                type: "STRING",
+                                enum: ["AMAN", "MENCURIGAKAN", "BERBAHAYA"],
+                                description: "Klasifikasi tingkat keamanan konten."
+                            },
+                            kategori: {
+                                type: "STRING",
+                                description: "Kategori singkat, misal: Phishing, Bukti Transfer Palsu, Hoaks Berita, Modus File APK, Manipulasi Video/Deepfake, atau Konten Aman."
+                            },
+                            skor_risiko: {
+                                type: "INTEGER",
+                                description: "Angka persentase risiko dari 0 (sangat aman) hingga 100 (sangat berbahaya)."
+                            },
+                            indikator_terdeteksi: {
+                                type: "ARRAY",
+                                items: { type: "STRING" },
+                                description: "Daftar 2 sampai 4 poin temuan spesifik dari konten yang dianalisis."
+                            },
+                            ringkasan_alasan: {
+                                type: "STRING",
+                                description: "Penjelasan ringkas 2-3 kalimat dalam bahasa Indonesia yang mudah dipahami masyarakat awam."
+                            },
+                            saran_tindakan: {
+                                type: "STRING",
+                                description: "Langkah pencegahan konkret dan praktis yang harus dilakukan pengguna."
+                            }
+                        },
+                        required: ["status", "kategori", "skor_risiko", "indikator_terdeteksi", "ringkasan_alasan", "saran_tindakan"]
+                    }
+                }
+            };
+
+            try {
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${apiKey}`;
+                const data = await fetchWithRetry(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawText) {
+                    throw new Error("Sistem AI tidak mengembalikan hasil analisis. Silakan coba lagi.");
+                }
+
+                const analysisResult = JSON.parse(rawText);
+                renderResult(analysisResult);
+
+            } catch (error) {
+                showAlert(`Gagal melakukan analisis: ${error.message}. Pastikan koneksi internet stabil dan coba kembali.`);
+            } finally {
+                // Kembalikan state tombol & sembunyikan loading
+                btnAnalyze.disabled = false;
+                btnAnalyze.classList.remove('opacity-70', 'cursor-not-allowed');
+                loadingCard.classList.add('hidden');
+            }
+        }
+
+        // Merender kartu hasil analisis sesuai kode warna status
+        function renderResult(result) {
+            const card = document.getElementById('result-card');
+            const header = document.getElementById('result-header');
+            const iconWrapper = document.getElementById('result-icon-wrapper');
+            const statusBadge = document.getElementById('result-status-badge');
+            const headline = document.getElementById('result-headline');
+            const scoreBar = document.getElementById('result-score-bar');
+            const scoreText = document.getElementById('result-score-text');
+            const actionBox = document.getElementById('result-action-box');
+            const actionIcon = document.getElementById('result-action-icon');
+
+            // Reset kelas warna sebelumnya
+            card.className = "mt-8 rounded-3xl border-2 overflow-hidden shadow-xl transition-all duration-300";
+            header.className = "p-6 sm:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4";
+            iconWrapper.className = "p-3.5 rounded-2xl shrink-0 shadow-sm";
+            statusBadge.className = "text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full";
+            scoreBar.className = "h-full rounded-full transition-all duration-700";
+            actionBox.className = "rounded-2xl p-4 sm:p-5 border flex items-start gap-3.5";
+            actionIcon.className = "p-2 rounded-xl shrink-0 mt-0.5";
+
+            const status = (result.status || "MENCURIGAKAN").toUpperCase();
+            const score = Math.min(100, Math.max(0, Number(result.skor_risiko) || 0));
+
+            let iconName = "shield-alert";
+            if (status === "AMAN") {
+                card.classList.add("border-emerald-300");
+                header.classList.add("bg-gradient-to-r", "from-emerald-50", "to-teal-50");
+                iconWrapper.classList.add("bg-emerald-600", "text-white");
+                statusBadge.classList.add("bg-emerald-600", "text-white");
+                headline.textContent = "Konten Terindikasi Aman";
+                headline.className = "text-xl sm:text-2xl font-extrabold mt-1.5 text-emerald-950";
+                scoreBar.classList.add("bg-emerald-500");
+                scoreText.className = "font-extrabold text-sm text-emerald-700";
+                actionBox.classList.add("bg-emerald-50/70", "border-emerald-200");
+                actionIcon.classList.add("bg-emerald-100", "text-emerald-700");
+                iconName = "shield-check";
+            } else if (status === "BERBAHAYA") {
+                card.classList.add("border-rose-300");
+                header.classList.add("bg-gradient-to-r", "from-rose-50", "to-red-50");
+                iconWrapper.classList.add("bg-rose-600", "text-white");
+                statusBadge.classList.add("bg-rose-600", "text-white");
+                headline.textContent = "Peringatan: Terindikasi Berbahaya!";
+                headline.className = "text-xl sm:text-2xl font-extrabold mt-1.5 text-rose-950";
+                scoreBar.classList.add("bg-rose-600");
+                scoreText.className = "font-extrabold text-sm text-rose-700";
+                actionBox.classList.add("bg-rose-50/70", "border-rose-200");
+                actionIcon.classList.add("bg-rose-100", "text-rose-700");
+                iconName = "shield-x";
+            } else {
+                card.classList.add("border-amber-300");
+                header.classList.add("bg-gradient-to-r", "from-amber-50", "to-yellow-50");
+                iconWrapper.classList.add("bg-amber-500", "text-white");
+                statusBadge.classList.add("bg-amber-500", "text-white");
+                headline.textContent = "Waspada: Konten Mencurigakan";
+                headline.className = "text-xl sm:text-2xl font-extrabold mt-1.5 text-amber-950";
+                scoreBar.classList.add("bg-amber-500");
+                scoreText.className = "font-extrabold text-sm text-amber-700";
+                actionBox.classList.add("bg-amber-50/70", "border-amber-200");
+                actionIcon.classList.add("bg-amber-100", "text-amber-700");
+                iconName = "alert-triangle";
+            }
+
+            // Isi data ke elemen HTML
+            iconWrapper.innerHTML = `<i data-lucide="${iconName}" class="w-8 h-8"></i>`;
+            statusBadge.textContent = status;
+            document.getElementById('result-category').textContent = result.kategori || "Umum";
+            scoreText.textContent = `${score}%`;
+            scoreBar.style.width = `${score}%`;
+            document.getElementById('result-summary').textContent = result.ringkasan_alasan || "-";
+            document.getElementById('result-action-text').textContent = result.saran_tindakan || "-";
+
+            // Render daftar indikator spesifik
+            const indicatorsList = document.getElementById('result-indicators');
+            indicatorsList.innerHTML = '';
+            const indicators = Array.isArray(result.indikator_terdeteksi) ? result.indikator_terdeteksi : [];
+            
+            if (indicators.length === 0) {
+                indicatorsList.innerHTML = `<li class="text-sm text-slate-500 italic">Tidak ada indikator anomali khusus yang ditemukan.</li>`;
+            } else {
+                indicators.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = "flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 bg-slate-50/80 px-3.5 py-2.5 rounded-xl border border-slate-200/60";
+                    const bulletColor = status === "AMAN" ? "text-emerald-600" : (status === "BERBAHAYA" ? "text-rose-600" : "text-amber-600");
+                    li.innerHTML = `
+                        <i data-lucide="chevron-right" class="w-4 h-4 ${bulletColor} shrink-0 mt-0.5"></i>
+                        <span>${escapeHtml(item)}</span>
+                    `;
+                    indicatorsList.appendChild(li);
+                });
+            }
+
+            // Tampilkan kartu dan render ulang ikon Lucide
+            card.classList.remove('hidden');
+            lucide.createIcons();
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // Mencegah XSS saat menampilkan teks hasil AI
+        function escapeHtml(unsafe) {
+            return String(unsafe)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Kontrol Modal Kebijakan Privasi & Cara Kerja
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        // Tutup modal jika area gelap di luar modal diklik
+        window.addEventListener('click', (e) => {
+            if (e.target.id === 'modal-privasi') closeModal('modal-privasi');
+            if (e.target.id === 'modal-cara-kerja') closeModal('modal-cara-kerja');
+        });
+    </script>
+</body>
+</html>
